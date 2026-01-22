@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Contador de Presas - Pollería</title>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#e74c3c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+
+<style>
+body{font-family:Arial;background:#f5f5f5;padding:20px}
+h1{text-align:center}
+.container{max-width:540px;margin:auto;background:#fff;padding:20px;border-radius:12px;box-shadow:0 4px 10px rgba(0,0,0,.1);display:flex;gap:15px}
+.left{flex:1}
+.right{width:160px;display:flex;flex-direction:column;gap:12px;align-items:center}
+.item{display:flex;justify-content:space-between;align-items:center;margin:10px 0}
+.count{font-size:18px;font-weight:bold}
+button{cursor:pointer}
+.circle-btn{width:130px;height:130px;border-radius:50%;border:none;font-family:Verdana;font-size:13px;background:#f1f1f1;box-shadow:0 4px 8px rgba(0,0,0,.15);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:.2s}
+.circle-btn span{font-size:26px}
+.circle-btn:hover{background:#ffeaa7;transform:scale(1.05)}
+.alert{display:none;background:#e74c3c;color:#fff;padding:8px;border-radius:6px;text-align:center;margin:8px 0}
+.pollo-box{background:#eee;padding:10px;border-radius:8px;margin-bottom:10px}
+.registro{font-size:13px;max-height:120px;overflow:auto;margin-top:6px}
+.reset{background:#e74c3c;color:#fff;border:none;width:100%;padding:8px;border-radius:6px;margin-top:10px}
+.equiv{margin-top:6px;font-size:14px;font-weight:bold;text-align:center}
+.error{background:#f39c12;color:#fff;padding:6px;border-radius:6px;text-align:center;margin:6px 0;display:none}
+</style>
+</head>
+<body>
+<h1>🍗 Contador de Presas</h1>
+
+<div class="container">
+<div class="left">
+
+<div class="pollo-box">
+<strong>Ingreso de pollos</strong><br>
+<input type="number" id="pollos" min="1" placeholder="Ej: 9" />
+<button type="button" onclick="agregarPollos()">Agregar</button>
+</div>
+
+<div class="item">Pechos <div><button onclick="cambiar('pecho',-1)">-</button> <span id="pecho" class="count">0</span> <button onclick="cambiar('pecho',1)">+</button></div></div>
+<div class="item">Alas <div><button onclick="cambiar('ala',-1)">-</button> <span id="ala" class="count">0</span> <button onclick="cambiar('ala',1)">+</button></div></div>
+<div class="item">Piernas <div><button onclick="cambiar('pierna',-1)">-</button> <span id="pierna" class="count">0</span> <button onclick="cambiar('pierna',1)">+</button></div></div>
+<div class="item">Contras <div><button onclick="cambiar('contra',-1)">-</button> <span id="contra" class="count">0</span> <button onclick="cambiar('contra',1)">+</button></div></div>
+
+<div id="alerta" class="alert">Hay demasiadas presas acumuladas, vende variado</div>
+<div id="error" class="error"></div>
+<div class="equiv" id="equiv">Pollos equivalentes: 0</div>
+
+<button type="button" class="reset" id="btnReset">Reiniciar conteo</button>
+
+<div class="registro" id="registro"></div>
+</div>
+
+<div class="right">
+<button class="circle-btn" onclick="cuartoPecho()"><span>🍖</span>Cuarto Pecho</button>
+<button class="circle-btn" onclick="cuartoPierna()"><span>🍗</span>Cuarto Pierna</button>
+<button class="circle-btn" onclick="medioPollo()"><span>🍗🍖</span>Medio Pollo</button>
+<button class="circle-btn" onclick="enteroPollo()"><span>🐔</span>Entero</button>
+<button class="circle-btn" onclick="ventaVariado()"><span>🍽️</span>Variado</button>
+<button class="circle-btn" onclick="anularIngreso()"><span>↩️</span>Anular</button>
+</div>
+</div>
+
+<script>
+const presas=['pecho','ala','pierna','contra'];
+const inputPollos=document.getElementById('pollos');
+let registros=JSON.parse(localStorage.getItem('registros')||'[]');
+let puedeAnular=true;
+
+function g(p){return parseInt(document.getElementById(p).innerText)||0}
+function s(p,v){v=Math.max(0,v);document.getElementById(p).innerText=v;localStorage.setItem(p,v)}
+
+presas.forEach(p=>{
+  if(localStorage.getItem(p)){
+    document.getElementById(p).innerText=localStorage.getItem(p);
+  }
+});
+
+actualizarRegistro();
+verificar();
+
+function mostrarError(msg){
+  const e=document.getElementById('error');
+  e.innerText=msg;
+  e.style.display='block';
+  setTimeout(()=>e.style.display='none',2500);
+}
+
+function cambiar(p,v){s(p,g(p)+v);verificar()}
+
+function agregarPollos(){
+  const n=parseInt(inputPollos.value);
+  if(!n||n<=0) return;
+  presas.forEach(p=>s(p,g(p)+n*2));
+  registros.push({n,h:new Date().toLocaleTimeString()});
+  localStorage.setItem('registros',JSON.stringify(registros));
+  puedeAnular=true;
+  inputPollos.value='';
+  actualizarRegistro();
+  verificar();
+}
+
+function anularIngreso(){
+  if(!puedeAnular){
+    mostrarError('Solo se puede anular el último ingreso');
+    return;
+  }
+  if(!registros.length) return;
+  const ult=registros.pop();
+  presas.forEach(p=>s(p,g(p)-ult.n*2));
+  localStorage.setItem('registros',JSON.stringify(registros));
+  puedeAnular=false;
+  actualizarRegistro();
+  verificar();
+}
+
+function actualizarRegistro(){
+  document.getElementById('registro').innerHTML=
+    registros.map(r=>`${r.n} pollos - ${r.h}`).join('<br>');
+}
+
+function cuartoPecho(){g('pecho')>=1&&g('ala')>=1? (cambiar('pecho',-1),cambiar('ala',-1)) : mostrarError('No hay presas para Cuarto Pecho')}
+function cuartoPierna(){g('pierna')>=1&&g('contra')>=1? (cambiar('pierna',-1),cambiar('contra',-1)) : mostrarError('No hay presas para Cuarto Pierna')}
+function medioPollo(){presas.every(p=>g(p)>=1)? presas.forEach(p=>cambiar(p,-1)) : mostrarError('No hay presas suficientes para Medio Pollo')}
+function enteroPollo(){presas.every(p=>g(p)>=2)? presas.forEach(p=>cambiar(p,-2)) : mostrarError('No hay presas suficientes para Pollo Entero')}
+function ventaVariado(){presas.every(p=>g(p)>=1)? presas.forEach(p=>cambiar(p,-1)) : mostrarError('No hay presas suficientes para vender variado')}
+
+function verificar(){
+  const v=presas.map(g);
+  let alerta=false;
+  for(let i=0;i<v.length;i++){
+    for(let j=0;j<v.length;j++){
+      if(v[i]-v[j]>=5) alerta=true;
+    }
+  }
+  document.getElementById('alerta').style.display=alerta?'block':'none';
+  document.getElementById('equiv').innerText=`Pollos equivalentes: ${Math.floor(Math.min(...v)/2)}`;
+}
+
+function confirmarReset(){
+  if(confirm('¿Está usted seguro de eliminar el registro de pollos recibidos?')){
+    resetear();
+  }
+}
+
+function resetear(){
+  presas.forEach(p=>{
+    document.getElementById(p).innerText='0';
+    localStorage.removeItem(p);
+  });
+  registros=[];
+  localStorage.removeItem('registros');
+  puedeAnular=true;
+  document.getElementById('registro').innerHTML='';
+  document.getElementById('alerta').style.display='none';
+  document.getElementById('error').style.display='none';
+  document.getElementById('equiv').innerText='Pollos equivalentes: 0';
+}
+
+document.getElementById('btnReset').addEventListener('click', confirmarReset);
+
+// Service Worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js');
+}
+</script>
+</body>
+</html>
