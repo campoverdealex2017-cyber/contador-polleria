@@ -4,11 +4,6 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Contador de Presas - Pollería</title>
-
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#e74c3c">
-<meta name="apple-mobile-web-app-capable" content="yes">
-
 <style>
 body{font-family:Arial;background:#f5f5f5;padding:20px}
 h1{text-align:center}
@@ -30,8 +25,14 @@ button{cursor:pointer}
 </style>
 </head>
 <body>
-<h1>🍗 Contador de Presas</h1>
-
+<div id="ayudaPagina" style="display:none;position:fixed;inset:0;background:#f5f5f5;z-index:1000;padding:20px">
+  <button onclick="cerrarAyuda()" style="background:none;border:none;font-size:18px">← Volver</button>
+  <div style="max-width:360px;margin:20px auto;background:#fff;padding:20px;border-radius:12px;text-align:center">
+    <h3>🙏 Ayúdenos</h3>
+    <img src="IMG_1551.png" style="width:100%;border-radius:8px" />
+    <p style="margin-top:10px">Si esta app te ayuda en tu trabajo, puedes colaborar de forma voluntaria escaneando este QR. Gracias por apoyar su desarrollo.</p>
+  </div>
+</div>
 <div class="container">
 <div class="left">
 
@@ -53,6 +54,7 @@ button{cursor:pointer}
 <button type="button" class="reset" id="btnReset">Reiniciar conteo</button>
 
 <div class="registro" id="registro"></div>
+
 </div>
 
 <div class="right">
@@ -160,12 +162,30 @@ function resetear(){
   document.getElementById('error').style.display='none';
   document.getElementById('equiv').innerText='Pollos equivalentes: 0';
 }
-
+// Asignar evento al botón Reiniciar (evita fallos en Safari/iOS)
 document.getElementById('btnReset').addEventListener('click', confirmarReset);
 
-// Service Worker
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js');
+
+// ====== QR DONACIÓN (SE MUESTRA UNA SOLA VEZ) ======
+window.addEventListener('load',()=>{
+  if(!localStorage.getItem('donacion_realizada')){
+    document.getElementById('qrModal').style.display='flex';
+  }
+});
+
+
+function toggleMenu(){
+  const m=document.getElementById('menu');
+  m.style.display=m.style.display==='block'?'none':'block';
+}
+
+function mostrarAyuda(){
+  document.getElementById('menu').style.display='none';
+  document.getElementById('ayudaPagina').style.display='block';
+}
+
+function cerrarAyuda(){
+  document.getElementById('ayudaPagina').style.display='none';
 }
 </script>
 </body>
